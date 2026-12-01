@@ -1,0 +1,34 @@
+<%
+  const online = projects.filter((project) => project.exists).length;
+  const history = (metrics && metrics.history) || {};
+  const items = [
+    { label: "Projetos", value: online, sub: `${projects.length - online} offline` },
+  ];
+
+  if (metrics) {
+    items.push(
+      { label: "CPU", value: `${metrics.cpu.percent}%`, sub: `${metrics.cpu.cores} core(s) · load ${metrics.cpu.load}`, bars: history.cpu },
+      { label: "RAM", value: `${metrics.memory.percent}%`, sub: `${fmt.bytes(metrics.memory.used)} / ${fmt.bytes(metrics.memory.total)}`, bars: history.memory },
+      { label: "Disco", value: `${metrics.disk.percent}%`, sub: "Capacidade usada", bars: history.disk },
+      {
+        label: "Docker",
+        value: metrics.docker.available ? metrics.docker.running : "-",
+        sub: metrics.docker.available ? `${metrics.docker.unhealthy} unhealthy` : "Docker indisponível",
+      }
+    );
+  }
+%>
+<section class="metrics">
+  <% items.forEach((item) => { %>
+    <article class="metric">
+      <small><%= item.label %></small>
+      <strong><%= item.value %></strong>
+      <span><%= item.sub %></span>
+      <% if (item.bars && item.bars.length) { %>
+        <div class="spark" aria-hidden="true">
+          <% item.bars.forEach((value) => { %><span style="height:<%= value %>%" title="<%= value %>%"></span><% }) %>
+        </div>
+      <% } %>
+    </article>
+  <% }) %>
+</section>

@@ -1,0 +1,35 @@
+<div class="toolbar">
+  <h2>Auditoria</h2>
+  <span class="muted">Ações técnicas executadas no Command</span>
+</div>
+
+<section class="table-card">
+  <table>
+    <thead>
+      <tr>
+        <th>Data</th>
+        <th>Ator</th>
+        <th>Ação</th>
+        <th>Alvo</th>
+        <th>Status</th>
+        <th>IP</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% if (!events.length) { %>
+        <tr><td colspan="6" class="empty">Nenhum evento registrado.</td></tr>
+      <% } %>
+
+      <% events.forEach((event) => { %>
+        <tr>
+          <td><%= fmt.date(event.createdAt) %></td>
+          <td><%= event.actor %></td>
+          <td><code><%= event.action %></code></td>
+          <td><%= event.targetType %><%= event.targetId ? "/" + event.targetId : "" %></td>
+          <td><span class="status <%= event.status === "success" ? "success" : "failed" %>"><%= event.status %></span></td>
+          <td><code><%= event.ip %></code></td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</section>

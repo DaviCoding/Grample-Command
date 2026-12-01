@@ -1,0 +1,25 @@
+<header class="topbar">
+  <a class="brand" href="/">Grample Command</a>
+
+  <nav class="tabs" role="tablist">
+    <button type="button" class="tab active" role="tab" data-tab="projects">
+      Projetos <span class="count"><%= counts.projects %></span>
+    </button>
+    <button type="button" class="tab" role="tab" data-tab="deployments">
+      Deploys <span class="count"><%= counts.deployments %></span>
+    </button>
+    <button type="button" class="tab" role="tab" data-tab="audit">
+      Auditoria <span class="count"><%= counts.events %></span>
+    </button>
+  </nav>
+
+  <div class="session">
+    <% if (currentUser) { %>
+      <form method="post" action="/sign-out" class="logout-form">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+        <span><%= currentUser.username %></span>
+        <button type="submit" class="button">Sair</button>
+      </form>
+    <% } %>
+  </div>
+</header>

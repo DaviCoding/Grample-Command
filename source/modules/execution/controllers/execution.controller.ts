@@ -18,15 +18,8 @@ export class ExecutionController {
   private readonly audit = new AuditService();
   private readonly auth = new AuthService();
 
-  async index(request: FastifyRequest, reply: FastifyReply) {
-    const projects = await this.service.listStatuses();
-
-    return reply.view("pages/execution/index", {
-      title: "Execução",
-      csrfToken: request.currentSession?.csrfToken,
-      currentUser: request.currentUser,
-      projects
-    });
+  async index(_request: FastifyRequest, reply: FastifyReply) {
+    return reply.redirect("/#projects");
   }
 
   async status(request: FastifyRequest, reply: FastifyReply) {

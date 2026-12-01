@@ -1,0 +1,47 @@
+<div class="toolbar">
+  <h2>Deploys</h2>
+  <% const failed = deployments.filter((item) => item.status === "failed").length; %>
+  <span class="muted"><%= failed %> falha(s)</span>
+</div>
+
+<section class="table-card">
+  <table>
+    <thead>
+      <tr>
+        <th>Projeto</th>
+        <th>Status</th>
+        <th>De</th>
+        <th>Para</th>
+        <th>Backup</th>
+        <th>Finalizado</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% if (!deployments.length) { %>
+        <tr><td colspan="6" class="empty">Nenhum deploy executado.</td></tr>
+      <% } %>
+
+      <% deployments.forEach((item) => {
+        const logs = item.logs || []; %>
+        <tr class="<%= logs.length ? "has-logs" : "" %>">
+          <td><%= item.projectName %></td>
+          <td><span class="status <%= item.status %>"><%= item.status %></span></td>
+          <td><code><%= item.fromCommit ? String(item.fromCommit).slice(0, 7) : "-" %></code></td>
+          <td><code><%= item.toCommit ? String(item.toCommit).slice(0, 7) : "-" %></code></td>
+          <td><%= item.backupFile || "-" %></td>
+          <td><%= item.finishedAt ? fmt.date(item.finishedAt) : "em andamento" %></td>
+        </tr>
+        <% if (logs.length) { %>
+          <tr class="log-row">
+            <td colspan="6">
+              <details>
+                <summary>Logs</summary>
+                <pre><%= logs.join("\n\n") %></pre>
+              </details>
+            </td>
+          </tr>
+        <% } %>
+      <% }) %>
+    </tbody>
+  </table>
+</section>

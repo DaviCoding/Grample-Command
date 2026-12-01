@@ -1,0 +1,22 @@
+<section class="env-modal hidden" data-env-modal aria-hidden="true">
+  <div class="env-modal-backdrop" data-action="close-env-editor"></div>
+
+  <div class="env-modal-panel" role="dialog" aria-modal="true" aria-labelledby="env-modal-title">
+    <header class="env-modal-header">
+      <div>
+        <h2 id="env-modal-title">Criar .env</h2>
+        <p class="muted" data-env-project-name>Escreva o conteúdo uma única vez. O Command guarda no vault e aplica no projeto antes de subir.</p>
+      </div>
+      <button type="button" class="button" data-action="close-env-editor">Fechar</button>
+    </header>
+
+    <div class="env-editor">
+      <textarea id="env-editor" spellcheck="false" autocomplete="off" placeholder="CHAVE=valor"></textarea>
+    </div>
+
+    <footer class="env-modal-footer">
+      <p class="muted">Operação sensível: o arquivo será criado com permissão restrita e falhará se já existir.</p>
+      <button type="button" class="button primary" data-action="create-env">Criar .env no vault</button>
+    </footer>
+  </div>
+</section>

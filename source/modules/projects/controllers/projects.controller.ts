@@ -13,15 +13,8 @@ export class ProjectsController {
   private readonly audit = new AuditService();
   private readonly auth = new AuthService();
 
-  async index(request: FastifyRequest, reply: FastifyReply) {
-    const projects = await this.service.listOverview();
-
-    return reply.view("pages/projects/index", {
-      title: "Projetos",
-      csrfToken: request.currentSession?.csrfToken,
-      currentUser: request.currentUser,
-      projects
-    });
+  async index(_request: FastifyRequest, reply: FastifyReply) {
+    return reply.redirect("/#projects");
   }
 
   async initialize(request: FastifyRequest, reply: FastifyReply) {

@@ -1,0 +1,88 @@
+<div class="toolbar">
+  <h2>Projetos</h2>
+  <button type="button" class="button primary" data-action="bootstrap-grample">Inicializar Grample</button>
+</div>
+
+<% if (!projects.length) { %>
+  <p class="empty">Nenhum projeto cadastrado.</p>
+<% } %>
+
+<div class="stack">
+  <% projects.forEach((project) => {
+    const runtime = runtimeById[project.id] || {};
+    const containers = runtime.containers || [];
+    const state = runtime.state || "unknown";
+    const initialized = project.exists && project.status !== "not_initialized";
+    const error = project.error || runtime.error;
+  %>
+    <article class="project" data-project-card="<%= project.id %>" data-execution-card="<%= project.id %>">
+      <header class="project-head">
+        <div class="project-title">
+          <strong><%= project.name %></strong>
+          <span class="muted mono"><%= project.path %></span>
+          <% if (project.repository) { %><span class="muted mono"><%= project.repository %></span><% } %>
+          <% if (error) { %><em class="error"><%= error %></em><% } %>
+        </div>
+
+        <div class="project-state">
+          <span class="status <%= project.status %>"><%= project.exists ? "local" : "não inicializado" %></span>
+          <span class="status <%= state %>" data-runtime-state="<%= project.id %>"><%= state %></span>
+        </div>
+      </header>
+
+      <dl class="meta">
+        <div><dt>Branch</dt><dd><code><%= project.branch || "-" %></code></dd></div>
+        <div><dt>Compose</dt><dd><code><%= project.composeFile || runtime.composeFile || "-" %></code></dd></div>
+        <div><dt>Local</dt><dd><code data-current="<%= project.id %>"><%= fmt.commit(project.currentCommit) %></code></dd></div>
+        <div><dt>Remote</dt><dd><code data-remote="<%= project.id %>"><%= fmt.commit(project.remoteCommit) %></code></dd></div>
+        <div><dt>Containers</dt><dd><code data-runtime-count="<%= project.id %>"><%= containers.length %></code></dd></div>
+        <div>
+          <dt>.env</dt>
+          <dd class="env-flags">
+            <span class="status <%= project.envExists ? "initialized" : "pending" %>">projeto <%= project.envExists ? "criado" : "pendente" %></span>
+            <span class="status <%= project.storedEnvExists ? "initialized" : "pending" %>">vault <%= project.storedEnvExists ? "guardado" : "pendente" %></span>
+          </dd>
+        </div>
+      </dl>
+
+      <div class="containers" data-runtime-containers="<%= project.id %>">
+        <% if (containers.length) { containers.forEach((container) => { %>
+          <div class="runtime-container">
+            <strong><%= container.service %></strong>
+            <span class="muted"><%= container.name %></span>
+            <span class="status <%= String(container.state).toLowerCase() %>"><%= container.health || container.state %></span>
+          </div>
+        <% }) } else { %>
+          <span class="empty-runtime">Nenhum container encontrado.</span>
+        <% } %>
+      </div>
+
+      <footer class="actions">
+        <div class="group">
+          <% if (!initialized) { %>
+            <button class="button primary" data-action="initialize" data-project-id="<%= project.id %>">Criar projeto</button>
+          <% } else { %>
+            <button class="button" data-action="check" data-project-id="<%= project.id %>">Verificar pull</button>
+            <button class="button primary" data-action="deploy" data-project-id="<%= project.id %>" disabled>Atualizar</button>
+          <% } %>
+          <% if (!project.storedEnvExists) { %>
+            <button type="button" class="button" data-action="open-env-editor" data-project-id="<%= project.id %>" data-project-name="<%= project.name %>">Criar .env no vault</button>
+            <% if (project.exists && project.envExists) { %>
+              <button type="button" class="button" data-action="adopt-env" data-project-id="<%= project.id %>">Adotar .env existente</button>
+            <% } %>
+          <% } %>
+        </div>
+
+        <div class="group">
+          <button class="button" data-action="runtime-status" data-project-id="<%= project.id %>">Status</button>
+          <button class="button" data-action="runtime-logs" data-project-id="<%= project.id %>">Logs</button>
+          <button class="button" data-action="runtime-start" data-project-id="<%= project.id %>" <%= project.exists ? "" : "disabled" %>>Start</button>
+          <button class="button" data-action="runtime-stop" data-project-id="<%= project.id %>" <%= project.exists ? "" : "disabled" %>>Stop</button>
+          <button class="button" data-action="runtime-restart" data-project-id="<%= project.id %>" <%= project.exists ? "" : "disabled" %>>Restart</button>
+          <button class="button primary" data-action="runtime-rebuild" data-project-id="<%= project.id %>" <%= project.exists ? "" : "disabled" %>>Rebuild</button>
+          <button class="button danger" data-action="runtime-down" data-project-id="<%= project.id %>" <%= project.exists ? "" : "disabled" %>>Down</button>
+        </div>
+      </footer>
+    </article>
+  <% }) %>
+</div>

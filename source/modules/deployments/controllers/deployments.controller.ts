@@ -13,15 +13,8 @@ export class DeploymentsController {
   private readonly audit = new AuditService();
   private readonly auth = new AuthService();
 
-  async index(request: FastifyRequest, reply: FastifyReply) {
-    const deployments = await this.service.list();
-
-    return reply.view("pages/deployments/index", {
-      title: "Deployments",
-      csrfToken: request.currentSession?.csrfToken,
-      currentUser: request.currentUser,
-      deployments
-    });
+  async index(_request: FastifyRequest, reply: FastifyReply) {
+    return reply.redirect("/#deployments");
   }
 
   async checkProject(request: FastifyRequest, reply: FastifyReply) {
