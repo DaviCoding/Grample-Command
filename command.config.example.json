@@ -1,0 +1,34 @@
+{
+  "role": "dev",
+  "root": "C:/Users/voce/Projetos/Grample_Isolated_AI",
+  "allowDevOnServer": false,
+  "dataDir": "data",
+  "dirs": {
+    "infra": "infra",
+    "edge": "edge",
+    "backend": "backend",
+    "gl": "gl",
+    "frontend": "frontend"
+  },
+  "backup": {
+    "enabled": true,
+    "prefix": "",
+    "timezone": "America/Recife",
+    "time": "03:00",
+    "retention": {
+      "daily": 7,
+      "weekly": 4,
+      "monthly": 12
+    },
+    "postgresContainer": "grample-postgres",
+    "redisContainer": "grample-redis",
+    "requireRecentHours": 26,
+    "retryMinutes": 15
+  },
+  "redis": {
+    "enabled": true,
+    "db": 0,
+    "protectedPrefixes": [],
+    "maxDeleteKeys": 200
+  }
+}

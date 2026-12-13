@@ -1,0 +1,225 @@
+{
+  "version": 1,
+  "network": "grample_net",
+  "stacks": [
+    {
+      "id": "infra",
+      "project": "grample-infra",
+      "dir": "grample-infra/infra",
+      "files": {
+        "dev": [
+          "compose.base.yml",
+          "compose.dev.yml"
+        ],
+        "prod": [
+          "compose.base.yml",
+          "compose.prod.yml"
+        ]
+      },
+      "containers": [
+        "grample-postgres",
+        "grample-pgbouncer",
+        "grample-redis"
+      ],
+      "optionalProfiles": [
+        "admin"
+      ],
+      "stateful": true,
+      "requiredEnv": [
+        "POSTGRES_PASSWORD",
+        "REDIS_PASSWORD"
+      ],
+      "healthTimeoutSec": 90
+    },
+    {
+      "id": "backend",
+      "project": "grample-backend",
+      "dir": "grample-backend",
+      "files": {
+        "dev": [
+          "compose.base.yml",
+          "compose.dev.yml"
+        ],
+        "prod": [
+          "compose.base.yml",
+          "compose.prod.yml"
+        ]
+      },
+      "containers": [
+        "grample-node"
+      ],
+      "oneShot": [
+        "migrate"
+      ],
+      "optionalProfiles": [
+        "translate"
+      ],
+      "watch": true,
+      "dependsOn": [
+        {
+          "stack": "infra",
+          "containers": [
+            "grample-postgres",
+            "grample-pgbouncer",
+            "grample-redis"
+          ],
+          "type": "hard"
+        }
+      ],
+      "requiredEnv": [
+        "DIRECT_URL",
+        "POSTGRES_PASSWORD",
+        "REDIS_PASSWORD",
+        "INTERNAL_HMAC_TO_GL",
+        "INTERNAL_HMAC_CALLERS"
+      ],
+      "healthTimeoutSec": 180
+    },
+    {
+      "id": "edge",
+      "project": "grample-edge",
+      "dir": "grample-infra/edge",
+      "files": {
+        "dev": [
+          "compose.base.yml",
+          "compose.dev.yml"
+        ],
+        "prod": [
+          "compose.base.yml",
+          "compose.prod.yml"
+        ]
+      },
+      "containers": [
+        "grample-openresty"
+      ],
+      "dependsOn": [
+        {
+          "stack": "infra",
+          "containers": [
+            "grample-redis"
+          ],
+          "type": "hard"
+        },
+        {
+          "stack": "frontend",
+          "type": "soft"
+        },
+        {
+          "stack": "gl",
+          "type": "soft"
+        }
+      ],
+      "requiredEnv": [
+        "REDIS_PASSWORD",
+        "GL_EDGE_TOKEN"
+      ],
+      "publicPorts": [
+        80,
+        443
+      ]
+    },
+    {
+      "id": "gl",
+      "project": "grample-gl",
+      "dir": "grample-gl",
+      "files": {
+        "dev": [
+          "compose.base.yml",
+          "compose.dev.yml"
+        ],
+        "prod": [
+          "compose.base.yml",
+          "compose.prod.yml"
+        ]
+      },
+      "containers": [
+        "grample-gl-publisher",
+        "grample-gl-server"
+      ],
+      "watch": true,
+      "dependsOn": [
+        {
+          "stack": "backend",
+          "type": "soft"
+        }
+      ],
+      "requiredEnv": [
+        "GL_CHECKOUT_ORIGIN",
+        "GL_S3_ENDPOINT"
+      ],
+      "healthTimeoutSec": 120
+    },
+    {
+      "id": "frontend",
+      "project": "grample-frontend",
+      "dir": "grample-frontend",
+      "files": {
+        "dev": [
+          "compose.base.yml",
+          "compose.dev.yml"
+        ],
+        "prod": [
+          "compose.base.yml",
+          "compose.prod.yml"
+        ]
+      },
+      "containers": [
+        "grample-frontend"
+      ],
+      "watch": true,
+      "dependsOn": [
+        {
+          "stack": "backend",
+          "type": "soft"
+        }
+      ],
+      "requiredEnv": [
+        "API_URL",
+        "INTERNAL_HMAC_TO_BACKEND"
+      ]
+    }
+  ],
+  "maintenance": {
+    "page": "frontend",
+    "files": {
+      "maintenance": [
+        "compose.maintenance.yml"
+      ],
+      "offline": [
+        "compose.offline.yml"
+      ]
+    },
+    "fullStop": [
+      "gl",
+      "backend",
+      "infra"
+    ]
+  },
+  "tools": [
+    {
+      "id": "pgadmin",
+      "label": "pgAdmin",
+      "stack": "infra",
+      "profile": "admin",
+      "service": "pgadmin"
+    },
+    {
+      "id": "libretranslate",
+      "label": "LibreTranslate",
+      "stack": "backend",
+      "profile": "translate",
+      "service": "libretranslate"
+    }
+  ],
+  "sharedEnv": [
+    {
+      "key": "REDIS_PASSWORD",
+      "stacks": [
+        "infra",
+        "backend",
+        "edge"
+      ],
+      "minLength": 16
+    }
+  ]
+}
