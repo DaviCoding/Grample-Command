@@ -177,6 +177,33 @@
         "API_URL",
         "INTERNAL_HMAC_TO_BACKEND"
       ]
+    },
+    {
+      "id": "monitoring",
+      "project": "grample-monitoring",
+      "dir": "infra/monitoring",
+      "files": {
+        "dev": [
+          "compose.base.yml",
+          "compose.dev.yml"
+        ],
+        "prod": [
+          "compose.base.yml",
+          "compose.prod.yml"
+        ]
+      },
+      "containers": [
+        "grample-glitchtip-postgres",
+        "grample-glitchtip-valkey",
+        "grample-glitchtip-web"
+      ],
+      "stateful": true,
+      "requiredEnv": [
+        "GLITCHTIP_POSTGRES_PASSWORD",
+        "GLITCHTIP_VALKEY_PASSWORD",
+        "GLITCHTIP_SECRET_KEY"
+      ],
+      "healthTimeoutSec": 120
     }
   ],
   "maintenance": {

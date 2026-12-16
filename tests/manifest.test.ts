@@ -8,7 +8,7 @@ const clone = () => structuredClone(raw) as unknown as { stacks: Record<string, 
 describe("manifest", () => {
   it("carrega o manifesto real e resolve os diretórios", () => {
     const m = parseManifest(raw, { root: "/apps" });
-    expect(m.stacks).toHaveLength(5);
+    expect(m.stacks).toHaveLength(6);
     expect(m.stacks.find((s) => s.id === "edge")?.cwd).toBe(path.resolve("/apps", "grample-infra/edge"));
     expect(m.stacks.find((s) => s.id === "infra")?.stateful).toBe(true);
   });

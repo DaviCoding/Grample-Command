@@ -14,7 +14,7 @@ describe("planner", () => {
     const kinds = plan.steps.map((s) => `${s.kind}:${s.stack}`);
     expect(kinds.indexOf("compose-up:infra")).toBeLessThan(kinds.indexOf("wait-healthy:infra"));
     expect(kinds.indexOf("wait-healthy:infra")).toBeLessThan(kinds.indexOf("compose-up:backend"));
-    expect(plan.steps.filter((s) => s.kind === "wait-healthy")).toHaveLength(5);
+    expect(plan.steps.filter((s) => s.kind === "wait-healthy")).toHaveLength(6);
     expect(plan.steps.find((s) => s.id.endsWith("compose-up-infra") || s.kind === "compose-up")?.args).toEqual(["up", "-d"]);
   });
 
