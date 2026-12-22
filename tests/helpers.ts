@@ -48,7 +48,7 @@ export class FakeFs implements FsPort {
 
 export function seedFs(m: ResolvedManifest, fs = new FakeFs()): FakeFs {
   for (const s of m.stacks) {
-    for (const f of [...s.files.dev, ...s.files.prod]) fs.set(`${s.cwd}/${f}`);
+    for (const f of [...s.files.dev, ...(s.files.prod ?? [])]) fs.set(`${s.cwd}/${f}`);
     const lines = s.requiredEnv.map((k) => `${k}=${k === "REDIS_PASSWORD" ? TOKEN : "valor"}`);
     fs.set(`${s.cwd}/${s.envFile}`, lines.join("\n"));
   }

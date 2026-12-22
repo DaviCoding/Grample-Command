@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildPlan, PlanError, resolveTargets } from "../src/engine/plan/planner";
 import type { ActionRequest, StackState } from "../src/engine/types";
-import { manifest } from "./helpers";
+import { makeEngine, manifest } from "./helpers";
 
 const m = manifest();
 const req = (over: Partial<ActionRequest> = {}): ActionRequest => ({ kind: "up", stacks: "all", mode: "prod", ...over });
@@ -76,6 +76,32 @@ describe("planner", () => {
     const plan = buildPlan(m, req({ profiles: ["admin"] }));
     expect(plan.steps.find((s) => s.stack === "infra")?.profiles).toEqual(["admin"]);
     expect(plan.steps.find((s) => s.stack === "backend")?.profiles).toEqual([]);
+  });
+
+  it("stack só de dev: sobe em dev e fica fora de tudo que sobe em prod", () => {
+    expect(resolveTargets(m, req({ mode: "dev" }))).toContain("docs");
+    for (const kind of ["up", "deploy", "restart"] as const) expect(resolveTargets(m, req({ kind }))).not.toContain("docs");
+    for (const kind of ["up", "deploy", "restart", "switch-mode"] as const) {
+      expect(() => buildPlan(m, req({ kind, stacks: ["docs"] }))).toThrow(/só existe em modo dev/);
+    }
+  });
+
+  it("stack só de dev: trocar tudo para prod para a stack e não a sobe de novo", () => {
+    const steps = (states: Record<string, StackState>) => buildPlan(m, req({ kind: "switch-mode" }), states).steps.filter((s) => s.stack === "docs");
+    expect(steps({ docs: state("docs", "dev") }).map((s) => [s.kind, s.mode])).toEqual([["compose-down", "dev"]]);
+    expect(steps({ docs: state("docs", null, "down") })).toEqual([]);
+    expect(steps({})).toEqual([]);
+  });
+
+  it("stack só de dev: derrubar usa os arquivos de dev mesmo pedindo prod", () => {
+    const plan = buildPlan(m, req({ kind: "down", stacks: ["docs"] }), { docs: state("docs", "dev") });
+    expect(plan.steps.map((s) => [s.kind, s.mode])).toEqual([["compose-down", "dev"]]);
+  });
+
+  it("stack só de dev: em servidor nem existe", () => {
+    const ids = (role: "server" | "dev") => makeEngine({ role }).engine.manifest.stacks.map((s) => s.id);
+    expect(ids("server")).not.toContain("docs");
+    expect(ids("dev")).toContain("docs");
   });
 
   it("stack desconhecida e status", () => {

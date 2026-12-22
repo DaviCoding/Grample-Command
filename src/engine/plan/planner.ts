@@ -1,5 +1,5 @@
 import { fullOrder, transitive } from "../graph";
-import type { ResolvedManifest } from "../manifest/schema";
+import { isDevOnly, type ResolvedManifest } from "../manifest/schema";
 import type { ActionRequest, Mode, StackState } from "../types";
 
 export type StepKind = "compose-up" | "compose-watch" | "compose-down" | "compose-restart" | "wait-healthy" | "stop-watch" | "backup";
@@ -33,9 +33,15 @@ export class PlanError extends Error {
 
 export function resolveTargets(manifest: ResolvedManifest, request: ActionRequest): string[] {
   const known = manifest.stacks.map((s) => s.id);
-  const requested = request.stacks === "all" ? known : request.stacks;
+  // Em prod, "tudo" ignora as stacks só de dev. Derrubar e trocar de modo ainda as alcançam, para pará-las.
+  const starts = request.kind === "up" || request.kind === "deploy" || request.kind === "restart";
+  const devOnly = request.mode === "prod" ? manifest.stacks.filter(isDevOnly).map((s) => s.id) : [];
+  const requested = request.stacks === "all" ? known.filter((id) => !starts || !devOnly.includes(id)) : request.stacks;
   if (requested.length === 0) throw new PlanError("Nenhuma stack informada");
   for (const id of requested) if (!known.includes(id)) throw new PlanError(`Stack desconhecida: ${id}`);
+  if (request.stacks !== "all" && (starts || request.kind === "switch-mode")) {
+    for (const id of requested) if (devOnly.includes(id)) throw new PlanError(`A stack '${id}' só existe em modo dev`);
+  }
   const wanted = new Set(requested);
   if (request.kind === "down") {
     if (request.withDependents) {
@@ -61,9 +67,10 @@ export function buildPlan(
   request: ActionRequest,
   states: Record<string, StackState> = {},
 ): Plan {
-  const targets = request.kind === "status" ? [] : resolveTargets(manifest, request);
-  const steps: PlanStep[] = [];
   const stackOf = (id: string) => manifest.stacks.find((s) => s.id === id)!;
+  const stopOnly = (id: string) => request.kind === "switch-mode" && request.mode === "prod" && isDevOnly(stackOf(id));
+  const targets = (request.kind === "status" ? [] : resolveTargets(manifest, request)).filter((id) => !stopOnly(id) || (states[id] !== undefined && states[id].status !== "down"));
+  const steps: PlanStep[] = [];
   const profilesFor = (id: string) => (request.profiles ?? []).filter((p) => stackOf(id).optionalProfiles.includes(p));
   const push = (step: Omit<PlanStep, "id" | "profiles"> & { profiles?: string[] }) => {
     const index = String(steps.length + 1).padStart(2, "0");
@@ -129,17 +136,17 @@ export function buildPlan(
     case "down":
       for (const id of targets) {
         if (isAbsent(states[id])) continue;
-        stopSteps(id, states[id]?.mode ?? request.mode);
+        stopSteps(id, isDevOnly(stackOf(id)) ? "dev" : (states[id]?.mode ?? request.mode));
       }
       break;
     case "switch-mode": {
       for (const id of [...targets].reverse()) {
         const st = states[id];
         if (st && st.status === "down") continue;
-        const current: Mode = st?.mode ?? (request.mode === "dev" ? "prod" : "dev");
+        const current: Mode = isDevOnly(stackOf(id)) ? "dev" : st?.mode ?? (request.mode === "dev" ? "prod" : "dev");
         if (current !== request.mode) stopSteps(id, current);
       }
-      for (const id of targets) startSteps(id);
+      for (const id of targets) if (!stopOnly(id)) startSteps(id);
       break;
     }
     case "status":

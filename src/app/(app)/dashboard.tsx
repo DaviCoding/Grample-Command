@@ -19,6 +19,7 @@ interface StackInfo {
   project: string;
   watch: boolean;
   stateful: boolean;
+  devOnly: boolean;
   dependsOn: { stack: string; type: "hard" | "soft" }[];
   state: StackState | null;
 }
@@ -117,12 +118,14 @@ function StackCard({ stack, mode, disabled, onAction }: { stack: StackInfo; mode
   const state = stack.state;
   const info = STATUS[state?.status ?? "down"]!;
   const other: Mode = mode === "dev" ? "prod" : "dev";
+  const unavailable = stack.devOnly && mode === "prod";
   return (
     <div className="card">
       <div className="row">
         <h2>{stack.id}</h2>
         {stack.stateful && <span className="badge">dados</span>}
         {stack.watch && <span className="badge">watch</span>}
+        {stack.devOnly && <span className="badge">só dev</span>}
         <div className="spacer" />
         {state?.mode && <span className="badge">{state.mode}</span>}
         <Badge tone={info.tone} pulse={state?.status === "starting"}>
@@ -142,20 +145,22 @@ function StackCard({ stack, mode, disabled, onAction }: { stack: StackInfo; mode
         ))}
       </div>
       <div className="row">
-        <button className="btn btn-sm btn-primary" disabled={disabled} onClick={() => onAction("up", stack)}>
+        <button className="btn btn-sm btn-primary" disabled={disabled || unavailable} title={unavailable ? "Esta stack só existe em modo dev" : undefined} onClick={() => onAction("up", stack)}>
           Subir
         </button>
-        {mode === "prod" && (
+        {mode === "prod" && !stack.devOnly && (
           <button className="btn btn-sm" disabled={disabled} onClick={() => onAction("deploy", stack)}>
             Deploy
           </button>
         )}
-        <button className="btn btn-sm" disabled={disabled || !state || state.status === "down"} onClick={() => onAction("restart", stack)}>
+        <button className="btn btn-sm" disabled={disabled || unavailable || !state || state.status === "down"} onClick={() => onAction("restart", stack)}>
           Reiniciar
         </button>
-        <button className="btn btn-sm" disabled={disabled || !state || state.status === "down"} onClick={() => onAction("switch-mode", stack)} title={`Trocar para ${other}`}>
-          Trocar para {other}
-        </button>
+        {!stack.devOnly && (
+          <button className="btn btn-sm" disabled={disabled || !state || state.status === "down"} onClick={() => onAction("switch-mode", stack)} title={`Trocar para ${other}`}>
+            Trocar para {other}
+          </button>
+        )}
         <button className="btn btn-sm btn-danger" disabled={disabled || !state || state.status === "down"} onClick={() => onAction("down", stack)}>
           Derrubar
         </button>

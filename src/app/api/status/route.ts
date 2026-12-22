@@ -1,3 +1,4 @@
+import { isDevOnly } from "@/engine/manifest/schema";
 import { isResponse, json, needEngine, protectedRoute } from "@/server/http";
 
 export const dynamic = "force-dynamic";
@@ -15,6 +16,7 @@ export const GET = protectedRoute(async (_request, _context, rt) => {
       project: s.project,
       watch: s.watch,
       stateful: s.stateful,
+      devOnly: isDevOnly(s),
       optionalProfiles: s.optionalProfiles,
       dependsOn: s.dependsOn,
       state: stacks[s.id] ?? null,

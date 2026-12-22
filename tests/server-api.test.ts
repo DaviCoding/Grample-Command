@@ -116,7 +116,7 @@ describe("status, plano e execução", () => {
     b.docker.up("grample-postgres", "grample-pgbouncer", "grample-redis");
     const res = await body<{ profile: { id: string }; stacks: { id: string; state: { status: string } | null }[]; watches: string[] }>(await status(request("/api/status", { cookie: b.cookie }), none));
     expect(res.profile.id).toBe("windows-dev");
-    expect(res.stacks.map((s) => s.id)).toEqual(["infra", "backend", "edge", "gl", "frontend", "monitoring"]);
+    expect(res.stacks.map((s) => s.id)).toEqual(["infra", "backend", "edge", "gl", "frontend", "monitoring", "docs"]);
     expect(res.stacks.find((s) => s.id === "infra")!.state!.status).toBe("up");
     expect(res.watches).toEqual([]);
   });
@@ -216,7 +216,7 @@ describe("assistente de setup", () => {
     expect(rep.admin).toBe(true);
     expect(rep.docker.daemon).toBe(true);
     expect(rep.network.exists).toBe(true);
-    expect(rep.stacks).toHaveLength(6);
+    expect(rep.stacks).toHaveLength(7);
     expect(rep.backup.bucket).toBe("database-backups");
   });
 

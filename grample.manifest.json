@@ -204,6 +204,21 @@
         "GLITCHTIP_SECRET_KEY"
       ],
       "healthTimeoutSec": 120
+    },
+    {
+      "id": "docs",
+      "project": "grample-docs",
+      "dir": "grample-docs",
+      "files": {
+        "dev": [
+          "compose.base.yml",
+          "compose.dev.yml"
+        ]
+      },
+      "containers": [
+        "grample-docs"
+      ],
+      "healthTimeoutSec": 60
     }
   ],
   "maintenance": {
