@@ -7,7 +7,7 @@ import { createDocker, type DockerInfo, type DockerPort } from "../engine/docker
 import type { Engine } from "../engine/engine";
 import { realFs, type FsPort } from "../engine/host/fs";
 import { detectHost, realProbe, resolveProfile, type HostInfo, type HostProbe } from "../engine/host/profile";
-import { manifestSchema } from "../engine/manifest/schema";
+import { isDevOnly, manifestSchema } from "../engine/manifest/schema";
 import { computeStackState } from "../engine/state";
 import type { StackState } from "../engine/types";
 import type { Home } from "./home";
@@ -26,13 +26,14 @@ export interface ManifestStackInfo {
   id: string;
   dir: string;
   project: string;
+  devOnly: boolean;
 }
 
 export function readManifest(file: string): { network: string; stacks: ManifestStackInfo[] } {
   try {
     const parsed = manifestSchema.safeParse(JSON.parse(readFileSync(file, "utf8")));
     if (parsed.success) {
-      return { network: parsed.data.network, stacks: parsed.data.stacks.map((s) => ({ id: s.id, dir: s.dir, project: s.project })) };
+      return { network: parsed.data.network, stacks: parsed.data.stacks.map((s) => ({ id: s.id, dir: s.dir, project: s.project, devOnly: isDevOnly(s) })) };
     }
   } catch {
     return { network: "grample_net", stacks: [] };
@@ -174,7 +175,7 @@ export async function inspectEnvironment(ctx: SetupContext): Promise<SetupReport
 
   const states = ctx.engine ? await ctx.engine.status().catch(() => ({})) : {};
   const root = ctx.engine?.manifest.root ?? (config?.root ? path.resolve(config.root) : null);
-  const stacks: StackReport[] = manifest.stacks.map((s) => {
+  const stacks: StackReport[] = manifest.stacks.filter((s) => !s.devOnly || profile.allowedModes.includes("dev")).map((s) => {
     const resolved = ctx.engine
       ? ctx.engine.manifest.stacks.find((x) => x.id === s.id)?.cwd ?? null
       : root

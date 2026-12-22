@@ -17,7 +17,7 @@ import type { RedisConfig } from "./redis/config";
 import { ToolsService } from "./tools/tools";
 import { createProcessTools, type ProcessTools } from "./host/processes";
 import { exec, execFiles, type Exec, type ExecFiles } from "./host/shell";
-import type { ResolvedManifest } from "./manifest/schema";
+import { isDevOnly, type ResolvedManifest } from "./manifest/schema";
 import { buildPlan, type Plan } from "./plan/planner";
 import { EventBus } from "./run/bus";
 import { executePlan, type ExecContext, type StepOutcome } from "./run/executor";
@@ -113,8 +113,10 @@ export class Engine {
   private readonly pollMs: number;
 
   constructor(options: EngineOptions) {
-    this.manifest = options.manifest;
     this.profile = options.profile;
+    this.manifest = this.profile.allowedModes.includes("dev")
+      ? options.manifest
+      : { ...options.manifest, stacks: options.manifest.stacks.filter((s) => !isDevOnly(s)) };
     this.docker = options.docker ?? createDocker();
     this.fs = options.fs ?? realFs;
     this.store = options.store ?? new JobStore();

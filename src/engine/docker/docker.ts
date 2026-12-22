@@ -1,7 +1,7 @@
 import path from "node:path";
 import { exec, type Exec, type RunOptions, type RunResult } from "../host/shell";
 import type { ContainerState, Mode } from "../types";
-import type { ResolvedStack } from "../manifest/schema";
+import { composeFiles, type ResolvedStack } from "../manifest/schema";
 
 export interface DockerInfo {
   cli: boolean;
@@ -62,7 +62,7 @@ export const COMPOSE_ENV: Record<string, undefined> = { PORT: undefined };
 export function composeTarget(stack: ResolvedStack, mode: Mode, profiles: string[] = []): ComposeTarget {
   return {
     cwd: stack.cwd,
-    files: stack.files[mode],
+    files: composeFiles(stack, mode),
     project: stack.project,
     profiles: profiles.filter((p) => stack.optionalProfiles.includes(p)),
   };

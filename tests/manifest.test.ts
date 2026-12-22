@@ -1,6 +1,7 @@
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { ManifestError, parseManifest } from "../src/engine/manifest/load";
+import { isDevOnly } from "../src/engine/manifest/schema";
 import raw from "../grample.manifest.json";
 
 const clone = () => structuredClone(raw) as unknown as { stacks: Record<string, any>[] };
@@ -8,9 +9,17 @@ const clone = () => structuredClone(raw) as unknown as { stacks: Record<string, 
 describe("manifest", () => {
   it("carrega o manifesto real e resolve os diretórios", () => {
     const m = parseManifest(raw, { root: "/apps" });
-    expect(m.stacks).toHaveLength(6);
+    expect(m.stacks).toHaveLength(7);
     expect(m.stacks.find((s) => s.id === "edge")?.cwd).toBe(path.resolve("/apps", "grample-infra/edge"));
     expect(m.stacks.find((s) => s.id === "infra")?.stateful).toBe(true);
+  });
+
+  it("stack só de dev: aceita sem prod e recusa quem dependa dela", () => {
+    const docs = parseManifest(raw, { root: "/apps" }).stacks.find((s) => s.id === "docs")!;
+    expect(isDevOnly(docs)).toBe(true);
+    const m = clone();
+    m.stacks[1]!.dependsOn.push({ stack: "docs", type: "soft" });
+    expect(() => parseManifest(m, { root: "/apps" })).toThrow(/só existe em dev/);
   });
 
   it("exige root", () => {

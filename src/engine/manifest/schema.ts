@@ -15,7 +15,8 @@ const stack = z.object({
   dir: z.string().min(1),
   files: z.object({
     dev: z.array(z.string().min(1)).min(1),
-    prod: z.array(z.string().min(1)).min(1),
+    /** Sem `prod`, a stack é só de desenvolvimento: nunca sobe em prod e não aparece em servidor. */
+    prod: z.array(z.string().min(1)).min(1).optional(),
   }),
   containers: z.array(containerName).min(1),
   oneShot: z.array(z.string()).default([]),
@@ -74,6 +75,11 @@ export type Manifest = z.infer<typeof manifestSchema>;
 export type Tool = z.infer<typeof tool>;
 export type MaintenanceConfig = z.infer<typeof maintenance>;
 export type Dependency = z.infer<typeof dependency>;
+
+export const isDevOnly = (stack: Pick<Stack, "files">): boolean => stack.files.prod === undefined;
+
+/** Arquivos do Compose de um modo. Stack só de dev tem um conjunto só, usado também para derrubá-la. */
+export const composeFiles = (stack: Pick<Stack, "files">, mode: "dev" | "prod"): string[] => stack.files[mode] ?? stack.files.dev;
 
 export interface ResolvedStack extends Stack {
   cwd: string;

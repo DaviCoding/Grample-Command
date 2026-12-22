@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { manifestSchema, type ResolvedManifest, type ResolvedStack } from "./schema";
+import { isDevOnly, manifestSchema, type ResolvedManifest, type ResolvedStack } from "./schema";
 import { CycleError, hardOrder } from "../graph";
 
 export class ManifestError extends Error {
@@ -49,6 +49,17 @@ export function parseManifest(raw: unknown, options: ResolveOptions = {}): Resol
         }
       }
     }
+  }
+  // Em servidor a stack só de dev some do manifesto; nada que exista em prod pode apontar para ela.
+  const devOnly = new Set(manifest.stacks.filter(isDevOnly).map((s) => s.id));
+  for (const s of manifest.stacks) {
+    if (devOnly.has(s.id)) continue;
+    for (const d of s.dependsOn) if (devOnly.has(d.stack)) issues.push(`${s.id}.dependsOn: '${d.stack}' só existe em dev`);
+  }
+  for (const rule of manifest.sharedEnv) for (const id of rule.stacks) if (devOnly.has(id)) issues.push(`sharedEnv ${rule.key}: '${id}' só existe em dev`);
+  for (const t of manifest.tools) if (devOnly.has(t.stack)) issues.push(`tools ${t.id}: '${t.stack}' só existe em dev`);
+  for (const id of manifest.maintenance ? [manifest.maintenance.page, ...manifest.maintenance.fullStop] : []) {
+    if (devOnly.has(id)) issues.push(`maintenance: '${id}' só existe em dev`);
   }
   for (const rule of manifest.sharedEnv) {
     for (const id of rule.stacks) if (!ids.has(id)) issues.push(`sharedEnv ${rule.key}: stack desconhecida '${id}'`);

@@ -1,5 +1,6 @@
 import path from "node:path";
 import { transitive } from "../graph";
+import { composeFiles } from "../manifest/schema";
 import { isAbsent } from "../plan/planner";
 import type { ActionKind, Finding, Mode } from "../types";
 import { compareVersions } from "../util";
@@ -110,7 +111,7 @@ export const stackFiles: Guard = {
         out.push(block("stack-files", `Pasta não encontrada: ${s.cwd}`, { stack: id, hint: "Ajuste 'dirs' em command.config.json." }));
         continue;
       }
-      for (const f of s.files[action.mode]) {
+      for (const f of composeFiles(s, action.mode)) {
         if (!fs.exists(path.join(s.cwd, f))) out.push(block("stack-files", `Arquivo ausente: ${f}`, { stack: id }));
       }
     }
@@ -126,7 +127,7 @@ export const composeValid: Guard = {
     const out: Finding[] = [];
     for (const id of targets) {
       const s = facts.stack(id);
-      if (!fs.exists(s.cwd) || s.files[action.mode].some((f) => !fs.exists(path.join(s.cwd, f)))) continue;
+      if (!fs.exists(s.cwd) || composeFiles(s, action.mode).some((f) => !fs.exists(path.join(s.cwd, f)))) continue;
       const res = await facts.config(id, action.mode, action.profiles ?? []);
       if (!res.ok) out.push(block("compose-valid", res.error.slice(0, 300), { stack: id }));
     }
